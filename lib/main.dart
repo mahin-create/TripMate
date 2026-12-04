@@ -11,7 +11,6 @@ void main() async {
   final session = Supabase.instance.client.auth.currentSession;
 
   debugPrint('ACCESS TOKEN: ${session?.accessToken}');
-  debugPrint('USER ID: ${session?.user.id}');
 
   runApp(const TripMateApp());
 }
