@@ -20,6 +20,47 @@ class AppTheme {
   static const Color textColor = Color(0xFF183237);
   static const Color mutedColor = Color(0xFF7C9292);
 
+  static Color travelAccentFor(String content) {
+    final words = content.toLowerCase().split(RegExp(r'[^a-z0-9]+')).toSet();
+    bool containsAny(Iterable<String> terms) =>
+        terms.any((term) => words.contains(term));
+
+    if (containsAny(['mountain', 'mountains', 'hill', 'hills'])) {
+      return purpleAccentColor;
+    }
+    if (containsAny(['beach', 'beaches', 'ocean', 'sea', 'coast', 'coastal'])) {
+      return blueAccentColor;
+    }
+    if (containsAny([
+      'culture',
+      'temple',
+      'temples',
+      'heritage',
+      'spiritual',
+    ])) {
+      return amberAccentColor;
+    }
+    if (containsAny(['adventure', 'trek', 'trekking', 'wildlife', 'safari'])) {
+      return orangeAccentColor;
+    }
+    if (containsAny([
+      'nature',
+      'forest',
+      'forests',
+      'waterfall',
+      'waterfalls',
+      'peaceful',
+      'scenic',
+    ])) {
+      return secondaryColor;
+    }
+    if (containsAny(['all', 'explore'])) {
+      return purpleAccentColor;
+    }
+
+    return blueAccentColor;
+  }
+
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,

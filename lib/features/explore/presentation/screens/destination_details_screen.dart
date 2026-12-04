@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../data/constants/destination_image_data.dart';
 import '../../data/models/explore_destination.dart';
 
@@ -9,6 +10,15 @@ class DestinationDetailsScreen extends StatelessWidget {
   final ExploreDestination destination;
 
   const DestinationDetailsScreen({super.key, required this.destination});
+
+  Color get _categoryColor => AppTheme.travelAccentFor(
+    [
+      destination.name,
+      destination.description,
+      destination.destinationType.join(' '),
+      destination.attractions.join(' '),
+    ].join(' '),
+  );
 
   Future<void> _openGoogleMaps() async {
     final query = Uri.encodeComponent(destination.mapsQuery);
@@ -25,13 +35,14 @@ class DestinationDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: _categoryColor.withValues(alpha: 0.025),
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
             expandedHeight: 320,
             pinned: true,
             stretch: true,
-            backgroundColor: Theme.of(context).colorScheme.surface,
+            backgroundColor: _categoryColor,
             foregroundColor: Colors.white,
             flexibleSpace: FlexibleSpaceBar(
               title: Text(
@@ -52,17 +63,21 @@ class DestinationDetailsScreen extends StatelessWidget {
                       if (progress == null) return child;
 
                       return Container(
-                        color: Colors.grey.shade300,
-                        child: const Center(child: CircularProgressIndicator()),
+                        color: _categoryColor.withValues(alpha: 0.1),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: _categoryColor,
+                          ),
+                        ),
                       );
                     },
                     errorBuilder: (_, __, ___) {
                       return Container(
-                        color: Colors.blueGrey,
-                        child: const Icon(
+                        color: _categoryColor.withValues(alpha: 0.18),
+                        child: Icon(
                           Icons.landscape,
                           size: 80,
-                          color: Colors.white,
+                          color: _categoryColor,
                         ),
                       );
                     },
@@ -94,10 +109,7 @@ class DestinationDetailsScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(
-                        Icons.location_on,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
+                      Icon(Icons.location_on, color: _categoryColor),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -112,16 +124,21 @@ class DestinationDetailsScreen extends StatelessWidget {
 
                   Text(
                     destination.description,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyLarge?.copyWith(height: 1.6),
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: AppTheme.textColor,
+                      height: 1.6,
+                    ),
                   ),
 
                   const SizedBox(height: 28),
 
                   const Text(
                     'Attractions',
-                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.darkColor,
+                    ),
                   ),
 
                   const SizedBox(height: 12),
@@ -131,7 +148,7 @@ class DestinationDetailsScreen extends StatelessWidget {
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(
                         Icons.location_on_outlined,
-                        color: Theme.of(context).colorScheme.primary,
+                        color: _categoryColor,
                       ),
                       title: Text(attraction),
                     ),
@@ -184,6 +201,10 @@ class DestinationDetailsScreen extends StatelessWidget {
                           },
                           icon: const Icon(Icons.flight_takeoff),
                           label: const Text('Plan Trip'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _categoryColor,
+                            foregroundColor: Colors.white,
+                          ),
                         ),
                       ),
                     ],
@@ -205,16 +226,22 @@ class DestinationDetailsScreen extends StatelessWidget {
     String title,
     String value,
   ) {
+    final accentColor = switch (title) {
+      'Best time to visit' => AppTheme.blueAccentColor,
+      'Recommended duration' => AppTheme.purpleAccentColor,
+      _ => AppTheme.amberAccentColor,
+    };
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.07),
+        color: accentColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [
-          Icon(icon, color: Theme.of(context).colorScheme.primary),
+          Icon(icon, color: accentColor),
 
           const SizedBox(width: 14),
 

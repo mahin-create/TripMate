@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../data/models/inspiration_destination.dart';
 
 class InspirationDestinationDetailsPage extends StatelessWidget {
@@ -52,26 +53,34 @@ class InspirationDestinationDetailsPage extends StatelessWidget {
     }
   }
 
+  Color get _categoryColor {
+    return AppTheme.travelAccentFor(destination.category);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F8FC),
+      backgroundColor: AppTheme.backgroundColor,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
             expandedHeight: 300,
             pinned: true,
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
+            backgroundColor: _categoryColor,
+            foregroundColor: Colors.white,
             flexibleSpace: FlexibleSpaceBar(
               background: Image.network(
                 destination.image,
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => Container(
-                  color: Colors.grey.shade300,
-                  child: const Icon(Icons.image_not_supported, size: 60),
+                  color: _categoryColor.withValues(alpha: 0.14),
+                  child: Icon(
+                    Icons.image_not_supported,
+                    color: _categoryColor,
+                    size: 60,
+                  ),
                 ),
               ),
             ),
@@ -89,13 +98,13 @@ class InspirationDestinationDetailsPage extends StatelessWidget {
                       vertical: 7,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.blue.withValues(alpha: 0.1),
+                      color: _categoryColor.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       destination.tag,
-                      style: const TextStyle(
-                        color: Colors.blue,
+                      style: TextStyle(
+                        color: _categoryColor,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -106,6 +115,7 @@ class InspirationDestinationDetailsPage extends StatelessWidget {
                   Text(
                     destination.name,
                     style: theme.textTheme.headlineMedium?.copyWith(
+                      color: AppTheme.darkColor,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -114,11 +124,7 @@ class InspirationDestinationDetailsPage extends StatelessWidget {
 
                   Row(
                     children: [
-                      const Icon(
-                        Icons.location_on,
-                        color: Colors.redAccent,
-                        size: 20,
-                      ),
+                      Icon(Icons.location_on, color: _categoryColor, size: 20),
                       const SizedBox(width: 5),
                       Expanded(
                         child: Text(
@@ -138,7 +144,7 @@ class InspirationDestinationDetailsPage extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 15,
                       height: 1.6,
-                      color: Colors.black87,
+                      color: AppTheme.textColor,
                     ),
                   ),
 
@@ -185,7 +191,7 @@ class InspirationDestinationDetailsPage extends StatelessWidget {
                         ),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF5267E8),
+                        backgroundColor: _categoryColor,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
@@ -207,7 +213,11 @@ class InspirationDestinationDetailsPage extends StatelessWidget {
   Widget _sectionTitle(String title) {
     return Text(
       title,
-      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+      style: const TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.bold,
+        color: AppTheme.darkColor,
+      ),
     );
   }
 
@@ -216,7 +226,7 @@ class InspirationDestinationDetailsPage extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
-          const Icon(Icons.check_circle, color: Colors.green, size: 21),
+          Icon(Icons.check_circle, color: _categoryColor, size: 21),
           const SizedBox(width: 10),
           Expanded(child: Text(text)),
         ],
@@ -230,7 +240,7 @@ class InspirationDestinationDetailsPage extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: Colors.blueGrey),
+          Icon(icon, color: _categoryColor),
           const SizedBox(width: 12),
           Expanded(child: Text(text, style: const TextStyle(height: 1.5))),
         ],

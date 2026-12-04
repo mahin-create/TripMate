@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tripmate/features/explore/presentation/screens/destination_details_screen.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../data/constants/destination_image_data.dart';
 import '../../data/models/explore_destination.dart';
 import '../../data/services/explore_service.dart';
@@ -22,6 +23,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   bool _isLoading = false;
   String? _errorMessage;
+
+  Color get _activeAccent => AppTheme.travelAccentFor(_searchController.text);
 
   Future<void> _searchDestinations() async {
     final prompt = _searchController.text.trim();
@@ -71,7 +74,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
+        backgroundColor: AppTheme.backgroundColor,
+        foregroundColor: _activeAccent,
         title: const Text(
           'Explore',
           style: TextStyle(fontWeight: FontWeight.bold),
@@ -88,11 +94,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 hintText:
                     'Where would you like to explore?\n'
                     'Example: Peaceful places in Tamil Nadu',
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: Icon(Icons.search, color: _activeAccent),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide(
+                    color: _activeAccent.withValues(alpha: 0.3),
+                  ),
                 ),
               ),
+              onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _searchDestinations(),
             ),
 
@@ -104,20 +114,24 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 onPressed: _isLoading ? null : _searchDestinations,
                 icon: const Icon(Icons.explore),
                 label: const Text('Explore Destinations'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _activeAccent,
+                  foregroundColor: Colors.white,
+                ),
               ),
             ),
 
             const SizedBox(height: 20),
 
             if (_isLoading)
-              const Expanded(
+              Expanded(
                 child: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      CircularProgressIndicator(),
-                      SizedBox(height: 16),
-                      Text('Discovering destinations...'),
+                      CircularProgressIndicator(color: _activeAccent),
+                      const SizedBox(height: 16),
+                      const Text('Discovering destinations...'),
                     ],
                   ),
                 ),
@@ -125,7 +139,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
             else if (_errorMessage != null)
               Expanded(
                 child: Center(
-                  child: Text(_errorMessage!, textAlign: TextAlign.center),
+                  child: Text(
+                    _errorMessage!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: _activeAccent),
+                  ),
                 ),
               )
             else if (_destinations.isEmpty)
@@ -134,6 +152,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   child: Text(
                     'Describe your travel interests to discover places.',
                     textAlign: TextAlign.center,
+                    style: TextStyle(color: AppTheme.mutedColor),
                   ),
                 ),
               )
@@ -155,6 +174,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Widget _destinationCard(ExploreDestination destination) {
+    final categoryColor = AppTheme.travelAccentFor(
+      destination.destinationType.join(' '),
+    );
+
     return GestureDetector(
       onTap: () {
         Navigator.push(
@@ -171,7 +194,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
           borderRadius: BorderRadius.circular(22),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.12),
+              color: AppTheme.darkColor.withValues(alpha: 0.12),
               blurRadius: 12,
               offset: const Offset(0, 5),
             ),
@@ -189,17 +212,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   if (progress == null) return child;
 
                   return Container(
-                    color: Colors.grey.shade300,
-                    child: const Center(child: CircularProgressIndicator()),
+                    color: categoryColor.withValues(alpha: 0.1),
+                    child: Center(
+                      child: CircularProgressIndicator(color: categoryColor),
+                    ),
                   );
                 },
                 errorBuilder: (_, __, ___) {
                   return Container(
-                    color: Colors.blueGrey,
-                    child: const Icon(
+                    color: categoryColor.withValues(alpha: 0.18),
+                    child: Icon(
                       Icons.landscape,
                       size: 70,
-                      color: Colors.white,
+                      color: categoryColor,
                     ),
                   );
                 },
@@ -231,7 +256,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.black54,
+                    color: categoryColor,
                     borderRadius: BorderRadius.circular(30),
                   ),
                   child: Text(

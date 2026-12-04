@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../data/models/inspiration_destination.dart';
 import 'inspiration_destination_details_page.dart';
 
@@ -15,8 +16,7 @@ class _TravelInspirationPageState extends State<TravelInspirationPage> {
 
   String selectedCategory = 'All';
 
-  static const Color primaryColor = Color(0xFF164E45);
-  static const Color backgroundColor = Color(0xFFF7F7F4);
+  static const Color backgroundColor = AppTheme.backgroundColor;
 
   final List<String> categories = [
     'All',
@@ -102,6 +102,12 @@ class _TravelInspirationPageState extends State<TravelInspirationPage> {
     }).toList();
   }
 
+  Color _categoryColor(String category) {
+    return AppTheme.travelAccentFor(category);
+  }
+
+  Color get _activeAccent => AppTheme.travelAccentFor(selectedCategory);
+
   @override
   void dispose() {
     searchController.dispose();
@@ -130,20 +136,20 @@ class _TravelInspirationPageState extends State<TravelInspirationPage> {
         return Container(
           height: height,
           width: width,
-          color: Colors.grey.shade200,
+          color: _activeAccent.withValues(alpha: 0.1),
           alignment: Alignment.center,
-          child: const CircularProgressIndicator(color: primaryColor),
+          child: CircularProgressIndicator(color: _activeAccent),
         );
       },
       errorBuilder: (context, error, stackTrace) {
         return Container(
           height: height,
           width: width,
-          color: Colors.grey.shade300,
+          color: _activeAccent.withValues(alpha: 0.14),
           alignment: Alignment.center,
-          child: const Icon(
+          child: Icon(
             Icons.image_not_supported_outlined,
-            color: Colors.grey,
+            color: _activeAccent,
             size: 35,
           ),
         );
@@ -157,7 +163,7 @@ class _TravelInspirationPageState extends State<TravelInspirationPage> {
       onChanged: (_) => setState(() {}),
       decoration: InputDecoration(
         hintText: 'Search destinations, places...',
-        prefixIcon: const Icon(Icons.search, color: primaryColor),
+        prefixIcon: Icon(Icons.search, color: _activeAccent),
         suffixIcon: searchController.text.isNotEmpty
             ? IconButton(
                 icon: const Icon(Icons.close),
@@ -192,10 +198,10 @@ class _TravelInspirationPageState extends State<TravelInspirationPage> {
           return ChoiceChip(
             label: Text(category),
             selected: selected,
-            selectedColor: primaryColor,
+            selectedColor: _categoryColor(category),
             backgroundColor: Colors.white,
             labelStyle: TextStyle(
-              color: selected ? Colors.white : Colors.black87,
+              color: selected ? Colors.white : AppTheme.textColor,
               fontWeight: FontWeight.w600,
             ),
             onSelected: (_) {
@@ -242,10 +248,10 @@ class _TravelInspirationPageState extends State<TravelInspirationPage> {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text(
+                child: Text(
                   "EDITOR'S PICK",
                   style: TextStyle(
-                    color: primaryColor,
+                    color: _activeAccent,
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1,
@@ -345,8 +351,8 @@ class _TravelInspirationPageState extends State<TravelInspirationPage> {
                     ),
                     child: Text(
                       destination.tag,
-                      style: const TextStyle(
-                        color: primaryColor,
+                      style: TextStyle(
+                        color: _categoryColor(destination.category),
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 0.5,
@@ -362,7 +368,7 @@ class _TravelInspirationPageState extends State<TravelInspirationPage> {
                   child: Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: primaryColor,
+                      color: _categoryColor(destination.category),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: const Icon(
@@ -448,22 +454,22 @@ class _TravelInspirationPageState extends State<TravelInspirationPage> {
       appBar: AppBar(
         backgroundColor: backgroundColor,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Travel Inspiration',
-          style: TextStyle(color: primaryColor, fontWeight: FontWeight.bold),
+          style: TextStyle(color: _activeAccent, fontWeight: FontWeight.bold),
         ),
-        iconTheme: const IconThemeData(color: primaryColor),
+        iconTheme: IconThemeData(color: _activeAccent),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
         children: [
-          const Text(
+          Text(
             'Explore beyond the ordinary.',
             style: TextStyle(
               fontSize: 26,
               fontWeight: FontWeight.bold,
               height: 1.2,
-              color: primaryColor,
+              color: _activeAccent,
             ),
           ),
           const SizedBox(height: 8),
@@ -489,17 +495,20 @@ class _TravelInspirationPageState extends State<TravelInspirationPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Discover destinations',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: primaryColor,
+                  color: _activeAccent,
                 ),
               ),
               Text(
                 '${results.length} places',
-                style: const TextStyle(fontSize: 12, color: Colors.grey),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.mutedColor,
+                ),
               ),
             ],
           ),
@@ -507,11 +516,11 @@ class _TravelInspirationPageState extends State<TravelInspirationPage> {
           const SizedBox(height: 16),
 
           if (results.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 45),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 45),
               child: Column(
                 children: [
-                  Icon(Icons.travel_explore, size: 50, color: Colors.grey),
+                  Icon(Icons.travel_explore, size: 50, color: _activeAccent),
                   SizedBox(height: 12),
                   Text(
                     'No destinations found',
@@ -520,7 +529,7 @@ class _TravelInspirationPageState extends State<TravelInspirationPage> {
                   SizedBox(height: 6),
                   Text(
                     'Try another search or category.',
-                    style: TextStyle(color: Colors.grey),
+                    style: TextStyle(color: AppTheme.mutedColor),
                   ),
                 ],
               ),
