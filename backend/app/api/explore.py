@@ -6,221 +6,157 @@ import re
 from fastapi import APIRouter, Depends, HTTPException # type: ignore
 from pydantic import ValidationError
 
+# Keep the authentication import that works in your project.
 from app.api.dependencies import get_authenticated_supabase
-from app.services.gemini_service import generate_ai_text
-from app.schemas.explore import (
-    ExploreRequest,
-    ExploreDestination,
-    ExploreResponse,
+
+from app.schemas.explore import ExploreRequest, ExploreResponse
+from app.services.gemini_service import (
+    generate_ai_text,
+    GeminiUnavailableError,
 )
 
+router = APIRouter()
 logger = logging.getLogger(__name__)
-
-router = APIRouter(
-    prefix="/api/explore",
-    tags=["Explore"],
-)
 
 
 def extract_json(text: str) -> dict:
-    """
-    Extract a JSON object from Gemini's response.
-    Supports plain JSON and Markdown code fences.
-    """
+    """Extract a JSON object from Gemini output."""
 
-    if not isinstance(text, str) or not text.strip():
-        raise ValueError("Gemini returned an empty response.")
+    if not text:
+        raise ValueError("Gemini returned an empty response")
 
     text = text.strip()
 
-    # Remove Markdown code fences if present.
-    text = re.sub(
-        r"^```(?:json)?\s*",
-        "",
-        text,
-        flags=re.IGNORECASE,
-    )
-
-    text = re.sub(r"\s*```$", "", text)
+    # Remove Markdown code fences if present
+    text = re.sub(r"```(?:json)?", "", text, flags=re.IGNORECASE)
+    text = text.replace("```", "").strip()
 
     start = text.find("{")
     end = text.rfind("}")
 
     if start == -1 or end == -1 or end < start:
-        raise ValueError("Gemini response does not contain JSON.")
+        raise ValueError("No valid JSON object found")
 
-    json_text = text[start:end + 1]
-
-    parsed = json.loads(json_text)
+    parsed = json.loads(text[start:end + 1])
 
     if not isinstance(parsed, dict):
-        raise ValueError("Gemini response must be a JSON object.")
+        raise ValueError("Expected a JSON object")
 
     return parsed
 
 
-@router.post(
-    "/search",
-    response_model=ExploreResponse,
-)
-def explore_destinations(
+@router.post("/search", response_model=ExploreResponse)
+async def explore_search(
     request: ExploreRequest,
     auth=Depends(get_authenticated_supabase),
 ):
     try:
         prompt = f"""
-You are TripMate AI, a destination discovery assistant.
+You are an expert travel discovery assistant.
 
-USER REQUEST:
-{request.prompt}
+The user wants to discover travel destinations based on this request:
 
-TASK:
-Understand the user's request and recommend all relevant real-world
-tourist destinations that you can confidently identify.
+"{request.prompt}"
 
-The user wants destination discovery, not a travel itinerary.
+Return ONLY valid JSON.
+Do not include Markdown or explanations outside the JSON.
 
-INSTRUCTIONS:
-
-1. Identify the requested region, state, country, or geographic area.
-2. Identify the user's interests and preferences.
-3. Recommend multiple distinct destinations that genuinely match.
-4. Return as many relevant destinations as you can confidently identify.
-5. Do not impose an arbitrary fixed number of destinations.
-6. Do not invent destinations to increase the result count.
-7. Do not return duplicate destinations or alternate spellings
-   of the same place.
-8. Include popular destinations and lesser-known destinations
-   when you are confident they are real and relevant.
-9. Keep destination descriptions informative and concise.
-10. Include attractions associated with each destination.
-11. Provide approximate travel budgets in INR per person.
-12. Clearly label budgets as estimates, not verified prices.
-13. If information is uncertain or unavailable, say so.
-14. Do not invent ratings, visitor statistics, opening hours,
-    exact prices, or current conditions.
-15. Return only valid JSON.
-16. Do not include Markdown, comments, or explanations outside JSON.
-
-RESPONSE FORMAT:
+Use exactly this response structure:
 
 {{
-  "region": "Identified region",
-  "interpreted_interests": [
-    "nature",
-    "peaceful",
-    "scenic"
-  ],
-  "destinations": [
-    {{
-      "id": "unique-lowercase-id",
-      "name": "Destination name",
-      "district": "District or locality",
-      "state": "State",
-      "description": "Destination overview",
-      "destination_type": [
-        "Nature",
-        "Hill Station"
-      ],
-      "attractions": [
-        "Attraction 1",
-        "Attraction 2"
-      ],
-      "best_time_to_visit": "Suitable season",
-      "recommended_duration": "2-3 days",
-      "estimated_budget": "Approximate budget per person",
-      "maps_query": "Destination name, district, state"
-    }}
-  ]
+    "success": true,
+    "region": "Identified region or locations",
+    "interpreted_interests": [
+        "Interest 1",
+        "Interest 2"
+    ],
+    "destinations": [
+        {{
+            "id": "unique_destination_id",
+            "name": "Destination name",
+            "district": "District",
+            "state": "State",
+            "description": "Brief description of the destination",
+            "destination_type": [
+                "Nature",
+                "Adventure"
+            ],
+            "attractions": [
+                "Attraction 1",
+                "Attraction 2"
+            ],
+            "best_time_to_visit": "Best time to visit",
+            "recommended_duration": "2 days",
+            "estimated_budget": "₹5000 - ₹8000",
+            "maps_query": "Destination, District, State, India"
+        }}
+    ]
 }}
 
-If the prompt refers to a broad region, return destinations from
-across that region.
-
-If the prompt refers to a small locality, return destinations
-within or reasonably near that locality.
-
-If the prompt is vague, interpret it reasonably and recommend
-suitable destinations.
-
-Never claim that your recommendations represent every existing
-tourist place in the world or region.
+Requirements:
+- Interpret the user's natural language prompt.
+- Identify the region and travel interests.
+- Recommend multiple relevant destinations.
+- Avoid duplicate destinations.
+- Use realistic destination information.
+- Keep destination_type as a list of strings.
+- Provide estimated budgets in Indian Rupees.
+- Ensure every destination contains all required fields.
+- Return valid JSON only.
 """
 
-        gemini_result = generate_ai_text(prompt)
+        ai_response = generate_ai_text(prompt)
 
-        parsed_data = extract_json(gemini_result)
+        try:
+            parsed_response = extract_json(ai_response)
+        except (ValueError, json.JSONDecodeError) as error:
+            logger.exception("Gemini returned invalid Explore JSON")
+            raise HTTPException(
+                status_code=502,
+                detail="AI returned an invalid response. Please try again.",
+            ) from error
 
-        raw_destinations = parsed_data.get("destinations")
+        # Validate response using the actual Pydantic schema
+        try:
+            explore_response = ExploreResponse.model_validate(parsed_response)
+        except ValidationError as error:
+            logger.exception("Explore response schema validation failed")
+            raise HTTPException(
+                status_code=502,
+                detail="AI response did not match the expected format.",
+            ) from error
 
-        if not isinstance(raw_destinations, list):
-            raise ValueError(
-                "Gemini did not return a destinations list."
-            )
-
-        if not raw_destinations:
-            raise ValueError(
-                "Gemini did not identify relevant destinations."
-            )
-
-        # Validate every destination individually.
-        validated_destinations = []
-
+        # Remove duplicate destinations based on normalized ID
+        unique_destinations = []
         seen_ids = set()
 
-        for item in raw_destinations:
-            destination = ExploreDestination.model_validate(item)
+        for destination in explore_response.destinations:
+            destination_id = destination.id.strip().lower()
 
-            normalized_id = destination.id.strip().lower()
+            if destination_id not in seen_ids:
+                seen_ids.add(destination_id)
+                unique_destinations.append(destination)
 
-            if normalized_id in seen_ids:
-                continue
+        explore_response.destinations = unique_destinations
 
-            seen_ids.add(normalized_id)
-
-            validated_destinations.append(destination)
-
-        if not validated_destinations:
-            raise ValueError(
-                "No valid destinations were returned."
-            )
-
-        return ExploreResponse(
-            success=True,
-            region=parsed_data.get("region", "Unknown"),
-            interpreted_interests=parsed_data.get(
-                "interpreted_interests",
-                [],
-            ),
-            destinations=validated_destinations,
-        )
+        return explore_response
 
     except HTTPException:
         raise
 
-    except (json.JSONDecodeError, ValueError, ValidationError):
-        logger.exception(
-            "Explore response parsing or validation failed."
-        )
+    except GeminiUnavailableError as error:
+        logger.warning("Gemini Explore service unavailable: %s", error)
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Travel discovery is temporarily unavailable. "
+                "Please try again shortly."
+            ),
+        ) from error
 
+    except Exception as error:
+        logger.exception("Unexpected error in Explore search")
         raise HTTPException(
             status_code=502,
-            detail=(
-                "Unable to process destination recommendations. "
-                "Please try again."
-            ),
-        )
-
-    except Exception as e:
-        logger.exception(
-            "Explore Gemini request failed: %s",
-            type(e).__name__,
-        )
-
-        raise HTTPException(
-            status_code=502,
-            detail=(
-                "Explore recommendations failed. "
-                "Check backend logs."
-            ),
-        )
+            detail="Unable to generate travel recommendations right now.",
+        ) from error

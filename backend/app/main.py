@@ -41,4 +41,9 @@ async def health_check():
 
 app.include_router(trips_router)
 app.include_router(ai_router)
-app.include_router(explore_router)
+
+app.include_router(
+    explore_router,
+    prefix="/api/explore",
+    tags=["Explore"],
+)

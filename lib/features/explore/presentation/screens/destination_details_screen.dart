@@ -35,16 +35,26 @@ class DestinationDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _categoryColor.withValues(alpha: 0.025),
+      backgroundColor: Colors.white,
       body: CustomScrollView(
+        physics: const BouncingScrollPhysics(),
         slivers: [
           SliverAppBar(
             expandedHeight: 320,
             pinned: true,
             stretch: true,
-            backgroundColor: _categoryColor,
-            foregroundColor: Colors.white,
+
+            // White toolbar when collapsed
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.white,
+            foregroundColor: Colors.black,
+            elevation: 0,
+
             flexibleSpace: FlexibleSpaceBar(
+              stretchModes: const [
+                StretchMode.zoomBackground,
+                StretchMode.blurBackground,
+              ],
               title: Text(
                 destination.name,
                 style: const TextStyle(
@@ -59,21 +69,28 @@ class DestinationDetailsScreen extends StatelessWidget {
                   Image.network(
                     DestinationImageData.imageFor(destination),
                     fit: BoxFit.cover,
-                    loadingBuilder: (context, child, progress) {
-                      if (progress == null) return child;
+
+                    // Loading indicator
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) {
+                        return child;
+                      }
 
                       return Container(
-                        color: _categoryColor.withValues(alpha: 0.1),
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            color: _categoryColor,
-                          ),
+                        color: Colors.white,
+                        alignment: Alignment.center,
+                        child: CircularProgressIndicator(
+                          color: _categoryColor,
+                          strokeWidth: 3,
                         ),
                       );
                     },
+
+                    // Image loading error fallback
                     errorBuilder: (_, __, ___) {
                       return Container(
-                        color: _categoryColor.withValues(alpha: 0.18),
+                        color: Colors.white,
+                        alignment: Alignment.center,
                         child: Icon(
                           Icons.landscape,
                           size: 80,
@@ -83,6 +100,7 @@ class DestinationDetailsScreen extends StatelessWidget {
                     },
                   ),
 
+                  // Gradient overlay for image title readability
                   const DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -102,7 +120,8 @@ class DestinationDetailsScreen extends StatelessWidget {
           ),
 
           SliverToBoxAdapter(
-            child: Padding(
+            child: Container(
+              color: Colors.white,
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

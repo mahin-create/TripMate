@@ -1,19 +1,25 @@
 
+import json
+import logging
+import time
+
 from google import genai
+from google.genai import types
+from google.genai.errors import ServerError
 
 from app.core.config import settings
+from app.schemas.itinerary import (
+    ItineraryResponse,
+    ItineraryDay,
+    Activity,
+)
+
+logger = logging.getLogger(__name__)
 
 
-import json
-from datetime import date
+class GeminiUnavailableError(Exception):
+    """Raised when Gemini remains temporarily unavailable after retries."""
 
-from google.genai import types
-
-from app.schemas.itinerary import ItineraryResponse
-
-from app.schemas.itinerary import ItineraryResponse, ItineraryDay
-
-from app.schemas.itinerary import Activity
 
 def get_gemini_client():
     if not settings.GEMINI_API_KEY:
@@ -23,10 +29,53 @@ def get_gemini_client():
         api_key=settings.GEMINI_API_KEY
     )
 
+
+def generate_with_retry(client, **kwargs):
+    max_attempts = 3
+
+    for attempt in range(max_attempts):
+        try:
+            return client.models.generate_content(**kwargs)
+
+        except ServerError as error:
+            status_code = getattr(
+                error,
+                "code",
+                getattr(error, "status_code", None),
+            )
+
+            # Retry only temporary server errors.
+            if status_code not in (500, 502, 503, 504):
+                raise
+
+            if attempt == max_attempts - 1:
+                logger.error(
+                    "Gemini unavailable after %s attempts",
+                    max_attempts,
+                )
+                raise GeminiUnavailableError(
+                    "Gemini is temporarily unavailable"
+                ) from error
+
+            delay = 2 ** attempt
+
+            logger.warning(
+                "Gemini returned %s. Retrying in %s seconds "
+                "(attempt %s/%s)",
+                status_code,
+                delay,
+                attempt + 1,
+                max_attempts,
+            )
+
+            time.sleep(delay)
+
+
 def generate_ai_text(prompt: str) -> str:
     client = get_gemini_client()
 
-    response = client.models.generate_content(
+    response = generate_with_retry(
+        client,
         model=settings.GEMINI_MODEL,
         contents=prompt,
     )
@@ -35,6 +84,7 @@ def generate_ai_text(prompt: str) -> str:
         raise RuntimeError("Gemini returned an empty response")
 
     return response.text
+
 
 def generate_itinerary(data: dict) -> dict:
     client = get_gemini_client()
@@ -59,17 +109,14 @@ Requirements:
 - Create one itinerary entry for each trip date.
 - Include morning, afternoon and evening activities.
 - Keep recommendations appropriate for the travellers and interests.
-- Make the estimated costs realistic and in INR.
-- Consider the entire trip budget, not just one day.
-- Include transport, food, accommodation and activities in estimates
-  where reasonably possible.
+- Make estimated costs realistic and in INR.
+- Consider the entire trip budget.
 - Do not claim prices or opening hours are live verified.
-- If information is uncertain, state that estimates should be checked.
-- Avoid inventing exact bookings or availability.
 - Return a complete structured itinerary.
 """
 
-    response = client.models.generate_content(
+    response = generate_with_retry(
+        client,
         model=settings.GEMINI_MODEL,
         contents=prompt,
         config=types.GenerateContentConfig(
@@ -82,6 +129,7 @@ Requirements:
         raise RuntimeError("Gemini returned an empty itinerary")
 
     return json.loads(response.text)
+
 
 def generate_itinerary_day(data: dict) -> dict:
     client = get_gemini_client()
@@ -115,7 +163,8 @@ Requirements:
 - Return valid structured JSON matching the requested schema.
 """
 
-    response = client.models.generate_content(
+    response = generate_with_retry(
+        client,
         model=settings.GEMINI_MODEL,
         contents=prompt,
         config=types.GenerateContentConfig(
@@ -128,6 +177,7 @@ Requirements:
         raise RuntimeError("Gemini returned an empty day itinerary")
 
     return json.loads(response.text)
+
 
 def regenerate_activity(data: dict) -> dict:
     client = get_gemini_client()
@@ -166,7 +216,8 @@ Requirements:
 - Do not claim live availability or verified prices.
 """
 
-    response = client.models.generate_content(
+    response = generate_with_retry(
+        client,
         model=settings.GEMINI_MODEL,
         contents=prompt,
         config=types.GenerateContentConfig(
