@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware # type: ignore
 from app.core.config import settings
 from app.api.trips import router as trips_router
 from app.api.ai import router as ai_router
+from app.api.explore import router as explore_router
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -40,3 +41,4 @@ async def health_check():
 
 app.include_router(trips_router)
 app.include_router(ai_router)
+app.include_router(explore_router)

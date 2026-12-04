@@ -403,14 +403,7 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                 } else if (index == 3) {
                   context.push('/profile', extra: true);
                 } else if (index == 1) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: const Text(
-                        'Explore will be available in a future phase.',
-                      ),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
+                  context.push('/explore-screen', extra: false);
                 }
               },
             )

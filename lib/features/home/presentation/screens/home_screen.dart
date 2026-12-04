@@ -578,6 +578,10 @@ class _HomeScreenState extends State<HomeScreen> {
       bottomNavigationBar: TripMateBottomNav(
         currentIndex: 0,
         onTap: (index) {
+          if (index == 1) {
+            context.push('/explore-screen', extra: false);
+            return;
+          }
           if (index == 2) {
             context.push('/my-trips', extra: true);
             return;

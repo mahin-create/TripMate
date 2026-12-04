@@ -171,14 +171,7 @@ class ProfileScreen extends StatelessWidget {
                     } else if (index == 2) {
                       context.push('/my-trips', extra: true);
                     } else if (index == 1) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Explore will be available in a future phase.',
-                          ),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
+                      context.push('/explore-screen', extra: false);
                     }
                   },
                 )

@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:tripmate/features/explore/presentation/screens/explore_screen.dart';
 import 'package:tripmate/features/travel_inspiration/presentation/screens/travel_inspiration_page.dart';
 import 'package:tripmate/features/trips/data/models/trip_model.dart';
 import 'package:tripmate/features/trips/domain/entities/trip_draft.dart';
@@ -90,6 +91,11 @@ class AppRouter {
       GoRoute(
         path: '/travel-inspiration',
         builder: (context, state) => const TravelInspirationPage(),
+      ),
+      GoRoute(
+        path: '/explore-screen',
+        builder: (context, state) =>
+            ExploreScreen(showBottomNavigationBar: state.extra == true),
       ),
     ],
   );
