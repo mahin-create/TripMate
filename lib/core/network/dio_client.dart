@@ -29,20 +29,19 @@ class DioClient {
                   handler.reject(
                     DioException(
                       requestOptions: options,
-                      error: 'User is not logged in',
+                      error: 'No active session. Please log in.',
                     ),
                   );
                   return;
                 }
 
-                // Refresh the session if it expires soon.
+                final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+
                 final expiresAt = session.expiresAt;
 
-                if (expiresAt != null &&
-                    expiresAt <=
-                        DateTime.now().millisecondsSinceEpoch ~/ 1000 + 60) {
-                  final refreshed = await auth.refreshSession();
-                  session = refreshed.session;
+                if (expiresAt == null || expiresAt <= now + 60) {
+                  final refreshResponse = await auth.refreshSession();
+                  session = refreshResponse.session;
                 }
 
                 if (session == null) {

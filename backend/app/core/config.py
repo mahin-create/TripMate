@@ -15,27 +15,12 @@ class Settings:
 
     SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
     SUPABASE_KEY = os.getenv("SUPABASE_KEY", "").strip()
-
-    SUPABASE_SERVICE_ROLE_KEY = os.getenv(
-    "SUPABASE_SERVICE_ROLE_KEY", ""
-    ).strip()
     
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
     GEMINI_MODEL = os.getenv(
         "GEMINI_MODEL",
         "gemini-2.5-flash",
     ).strip()
-
-    GEMINI_IMAGE_MODEL = os.getenv(
-    "GEMINI_IMAGE_MODEL",
-    "gemini-3.1-flash-image",
-    ).strip()
-
-    SUPABASE_STORAGE_BUCKET = os.getenv(
-        "SUPABASE_STORAGE_BUCKET",
-        "destination-images",
-    ).strip()
-
 
 settings = Settings()
 

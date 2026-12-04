@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:tripmate/features/travel_inspiration/presentation/screens/travel_inspiration_page.dart';
 import 'package:tripmate/features/trips/data/models/trip_model.dart';
 import 'package:tripmate/features/trips/domain/entities/trip_draft.dart';
 import 'package:tripmate/features/trips/presentation/screens/create_trip_screen.dart';
@@ -8,7 +9,7 @@ import 'package:tripmate/features/trips/presentation/screens/my_trips_screen.dar
 import 'package:tripmate/features/trips/presentation/screens/saved_itinerary_screen.dart.dart';
 import 'package:tripmate/features/trips/presentation/screens/update_itinerary_preview_screen.dart';
 
-import '../../features/splash/presentation/splash_screen.dart';
+import '../../features/splash/presentation/screens/splash_screen.dart';
 import '../../features/auth/presentation/screens/auth_gate.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
@@ -41,7 +42,13 @@ class AppRouter {
       ),
       GoRoute(
         path: '/create-trip',
-        builder: (context, state) => const CreateTripScreen(),
+        builder: (context, state) {
+          final destination = state.extra;
+
+          return CreateTripScreen(
+            initialDestination: destination is String ? destination : null,
+          );
+        },
       ),
       GoRoute(
         path: '/my-trips',
@@ -79,6 +86,10 @@ class AppRouter {
 
           return UpdateItineraryPreviewScreen(updatedTrip: trip);
         },
+      ),
+      GoRoute(
+        path: '/travel-inspiration',
+        builder: (context, state) => const TravelInspirationPage(),
       ),
     ],
   );

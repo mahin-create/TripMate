@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tripmate/features/destinations/presentation/screens/all_destinations_screen.dart';
+import 'package:tripmate/features/home/data/destinations.dart';
+import 'package:tripmate/features/travel_inspiration/presentation/screens/travel_inspiration_page.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/destination_card.dart';
@@ -18,104 +20,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController searchController = TextEditingController();
 
-  final List<Map<String, String>> destinations = [
-    {
-      'name': 'Ooty',
-      'location': 'Tamil Nadu, India',
-      'category': 'Nature',
-      'image': 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee',
-    },
-    {
-      'name': 'Munnar',
-      'location': 'Kerala, India',
-      'category': 'Mountains',
-      'image': 'https://images.unsplash.com/photo-1501785888041-af3ef285b470',
-    },
-    {
-      'name': 'Kodaikanal',
-      'location': 'Tamil Nadu, India',
-      'category': 'Adventure',
-      'image': 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b',
-    },
-    {
-      'name': 'Goa',
-      'location': 'Goa, India',
-      'category': 'Beach',
-      'image': 'https://images.unsplash.com/photo-1519046904884-53103b34b206',
-    },
-    {
-      'name': 'Coorg',
-      'location': 'Karnataka, India',
-      'category': 'Nature',
-      'image': 'https://images.unsplash.com/photo-1448375240586-882707db888b',
-    },
-    {
-      'name': 'Jaipur',
-      'location': 'Rajasthan, India',
-      'category': 'Culture',
-      'image': 'https://images.unsplash.com/photo-1477587458883-47145ed94245',
-    },
-    {
-      'name': 'Manali',
-      'location': 'Himachal Pradesh, India',
-      'category': 'Mountains',
-      'image': 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b',
-    },
-    {
-      'name': 'Alleppey',
-      'location': 'Kerala, India',
-      'category': 'Nature',
-      'image': 'https://images.unsplash.com/photo-1518837695005-2083093ee35b',
-    },
-    {
-      'name': 'Pondicherry',
-      'location': 'Tamil Nadu, India',
-      'category': 'Beach',
-      'image': 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e',
-    },
-    {
-      'name': 'Ladakh',
-      'location': 'Ladakh, India',
-      'category': 'Adventure',
-      'image': 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b',
-    },
-    {
-      'name': 'Shimla',
-      'location': 'Himachal Pradesh, India',
-      'category': 'Mountains',
-      'image': 'https://images.unsplash.com/photo-1519681393784-d120267933ba',
-    },
-    {
-      'name': 'Andaman',
-      'location': 'Andaman and Nicobar, India',
-      'category': 'Beach',
-      'image': 'https://images.unsplash.com/photo-1519046904884-53103b34b206',
-    },
-    {
-      'name': 'Wayanad',
-      'location': 'Kerala, India',
-      'category': 'Nature',
-      'image': 'https://images.unsplash.com/photo-1448375240586-882707db888b',
-    },
-    {
-      'name': 'Rishikesh',
-      'location': 'Uttarakhand, India',
-      'category': 'Adventure',
-      'image': 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee',
-    },
-    {
-      'name': 'Agra',
-      'location': 'Uttar Pradesh, India',
-      'category': 'Culture',
-      'image': 'https://images.unsplash.com/photo-1564507592333-c60657eea523',
-    },
-    {
-      'name': 'Darjeeling',
-      'location': 'West Bengal, India',
-      'category': 'Mountains',
-      'image': 'https://images.unsplash.com/photo-1501785888041-af3ef285b470',
-    },
-  ];
+  final List<Map<String, String>> destinations = DestinationsData.destinations;
 
   String selectedCategory = 'All';
 
@@ -149,8 +54,11 @@ class _HomeScreenState extends State<HomeScreen> {
     destinationTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (!mounted || searchController.text.isNotEmpty) return;
 
+      final count = filteredDestinations.length;
+      if (count <= 4) return;
+
       setState(() {
-        popularStartIndex = (popularStartIndex + 4) % destinations.length;
+        popularStartIndex = (popularStartIndex + 4) % count;
       });
     });
   }
@@ -208,6 +116,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     onSelected: (_) {
                       setState(() {
                         selectedCategory = category;
+                        popularStartIndex = 0;
                       });
 
                       Navigator.pop(context);
@@ -224,7 +133,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   List<Map<String, String>> get popularDestinations {
-    return filteredDestinations;
+    final filtered = filteredDestinations;
+
+    if (filtered.length <= 4) {
+      return filtered;
+    }
+
+    final start = popularStartIndex % filtered.length;
+
+    return List.generate(
+      4,
+      (index) => filtered[(start + index) % filtered.length],
+    );
   }
 
   @override
@@ -326,7 +246,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 TextField(
                   controller: searchController,
                   onChanged: (value) {
-                    setState(() {});
+                    setState(() {
+                      popularStartIndex = 0;
+                    });
                   },
                   decoration: InputDecoration(
                     hintText: 'Search destinations...',
@@ -539,56 +461,110 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 const SizedBox(height: 28),
 
-                // Travel inspiration section
-                const Text(
-                  'Travel Inspiration',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.darkColor,
-                  ),
+                // Travel Inspiration section
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Travel Inspiration',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.darkColor,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        context.push('/travel-inspiration');
+                      },
+                      child: const Text(
+                        'Explore',
+                        style: TextStyle(
+                          color: AppTheme.primaryColor,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
 
                 const SizedBox(height: 12),
 
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(
-                        Icons.lightbulb_outline_rounded,
-                        color: AppTheme.orangeAccentColor,
-                        size: 30,
+                InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const TravelInspirationPage(),
                       ),
-                      SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Discover somewhere new',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                              ),
-                            ),
-                            SizedBox(height: 5),
-                            Text(
-                              'Let AI help you find your next favourite destination.',
-                              style: TextStyle(
-                                color: AppTheme.mutedColor,
-                                fontSize: 11,
-                                height: 1.5,
-                              ),
-                            ),
-                          ],
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.04),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          height: 55,
+                          width: 55,
+                          decoration: BoxDecoration(
+                            color: AppTheme.orangeAccentColor.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: const Icon(
+                            Icons.travel_explore_rounded,
+                            color: AppTheme.orangeAccentColor,
+                            size: 30,
+                          ),
+                        ),
+
+                        const SizedBox(width: 14),
+
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Discover somewhere new',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                  color: AppTheme.darkColor,
+                                ),
+                              ),
+                              SizedBox(height: 6),
+                              Text(
+                                'Explore beautiful destinations and find inspiration for your next journey.',
+                                style: TextStyle(
+                                  color: AppTheme.mutedColor,
+                                  fontSize: 11,
+                                  height: 1.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(width: 8),
+
+                        const Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          size: 17,
+                          color: AppTheme.primaryColor,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
 

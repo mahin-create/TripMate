@@ -9,7 +9,9 @@ import '../bloc/trip_bloc.dart';
 import '../bloc/trip_state.dart';
 
 class CreateTripScreen extends StatefulWidget {
-  const CreateTripScreen({super.key});
+  final String? initialDestination;
+
+  const CreateTripScreen({super.key, this.initialDestination});
 
   @override
   State<CreateTripScreen> createState() => _CreateTripScreenState();
@@ -43,6 +45,15 @@ class _CreateTripScreenState extends State<CreateTripScreen> {
   ];
 
   final List<String> _selectedInterests = [];
+
+  @override
+  void initState() {
+    super.initState();
+
+    if (widget.initialDestination != null) {
+      _destinationController.text = widget.initialDestination!;
+    }
+  }
 
   @override
   void dispose() {
