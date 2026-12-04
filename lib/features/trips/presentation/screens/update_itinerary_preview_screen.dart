@@ -7,6 +7,7 @@ import '../../data/models/trip_model.dart';
 import '../../data/models/itinerary_model.dart';
 import '../../data/repositories/trip_repository.dart';
 import '../../data/services/itinerary_api_service.dart';
+import '../widgets/itinerary_booking_notice.dart';
 
 class UpdateItineraryPreviewScreen extends StatefulWidget {
   final TripModel updatedTrip;
@@ -215,6 +216,8 @@ class _UpdateItineraryPreviewScreenState
                     ),
                   ),
                 ),
+                const SizedBox(height: 16),
+                const ItineraryBookingNotice(),
                 const SizedBox(height: 16),
                 ...data.days.asMap().entries.map(
                   (entry) => _buildDay(entry.value, entry.key),

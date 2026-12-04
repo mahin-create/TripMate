@@ -107,10 +107,17 @@ Interests: {', '.join(data['interests'])}
 
 Requirements:
 - Create one itinerary entry for each trip date.
-- Include morning, afternoon and evening activities.
+- Include at least one activity in each morning, afternoon and evening list.
+- Every day must include a breakfast recommendation in the morning,
+  a lunch recommendation in the afternoon, and a dinner recommendation
+  in the evening. Explicitly start each meal activity title with
+  "Breakfast:", "Lunch:", or "Dinner:" so travellers can identify it.
+- Include realistic meal costs in the activity estimates and total budget.
 - Keep recommendations appropriate for the travellers and interests.
 - Make estimated costs realistic and in INR.
 - Consider the entire trip budget.
+- Accommodation is only a preference for planning. Do not claim that a hotel
+  was searched, selected, reserved, or booked; travellers must arrange it.
 - Do not claim prices or opening hours are live verified.
 - Return a complete structured itinerary.
 """
@@ -153,11 +160,17 @@ User feedback: {data.get('feedback', '')}
 
 Requirements:
 - Generate only this one day.
-- Include morning, afternoon and evening activities.
+- Include at least one activity in each morning, afternoon and evening list.
+- Include a breakfast recommendation in the morning, a lunch recommendation
+  in the afternoon, and a dinner recommendation in the evening. Explicitly
+  start each meal activity title with "Breakfast:", "Lunch:", or "Dinner:".
+- Include realistic meal costs in the activity estimates.
 - Return the correct day number and date.
 - Personalize activities according to interests and feedback.
 - Use realistic estimated costs in INR.
 - Keep activities practical and geographically sensible.
+- Accommodation is only a planning preference. Do not claim a hotel was
+  searched, selected, reserved, or booked; travellers must arrange it.
 - Do not generate additional days.
 - Do not claim prices or opening hours are live verified.
 - Return valid structured JSON matching the requested schema.
@@ -208,6 +221,8 @@ User feedback:
 Requirements:
 - Suggest exactly one replacement activity.
 - Keep it suitable for the specified time period.
+- If the current activity is breakfast, lunch, or dinner, suggest a
+  replacement meal of the same type instead of a sightseeing activity.
 - Do not return a full day or multiple activities.
 - Avoid duplicating the current activity.
 - Make the activity practical for the destination.

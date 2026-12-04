@@ -10,6 +10,7 @@ import '../../data/services/itinerary_api_service.dart';
 import '../../domain/entities/trip_draft.dart';
 import '../bloc/trip_bloc.dart';
 import '../bloc/trip_state.dart';
+import '../widgets/itinerary_booking_notice.dart';
 
 class ItineraryScreen extends StatefulWidget {
   final TripDraft tripDraft;
@@ -169,6 +170,8 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                   _buildHero(data.destination),
                   const SizedBox(height: 18),
                   _buildSummary(data),
+                  const SizedBox(height: 12),
+                  const ItineraryBookingNotice(),
                   const SizedBox(height: 22),
                   Row(
                     children: [

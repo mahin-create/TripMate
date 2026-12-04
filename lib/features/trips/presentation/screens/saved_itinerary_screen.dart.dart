@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../data/models/trip_model.dart';
 import '../../data/models/itinerary_model.dart';
 import '../../data/repositories/trip_repository.dart';
+import '../widgets/itinerary_booking_notice.dart';
 
 class SavedItineraryScreen extends StatefulWidget {
   final TripModel trip;
@@ -129,6 +130,8 @@ class _SavedItineraryScreenState extends State<SavedItineraryScreen> {
               _buildHero(widget.trip.destination),
               const SizedBox(height: 18),
               _buildSummary(data),
+              const SizedBox(height: 12),
+              const ItineraryBookingNotice(),
               const SizedBox(height: 22),
               Row(
                 children: [
