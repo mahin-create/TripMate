@@ -24,7 +24,7 @@ class DestinationCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.12),
+            color: Colors.black.withValues(alpha: 0.12),
             blurRadius: 12,
             offset: const Offset(0, 5),
           ),
@@ -46,7 +46,7 @@ class DestinationCard extends StatelessWidget {
                 }
 
                 return Container(
-                  color: AppTheme.primaryColor.withOpacity(0.08),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.08),
                   alignment: Alignment.center,
                   child: const CircularProgressIndicator(
                     strokeWidth: 2.5,
@@ -56,7 +56,7 @@ class DestinationCard extends StatelessWidget {
               },
               errorBuilder: (context, error, stackTrace) {
                 return Container(
-                  color: AppTheme.primaryColor.withOpacity(0.15),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.15),
                   alignment: Alignment.center,
                   child: const Icon(
                     Icons.landscape_rounded,
@@ -88,7 +88,7 @@ class DestinationCard extends StatelessWidget {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.9),
+                  color: Colors.white.withValues(alpha: 0.9),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(

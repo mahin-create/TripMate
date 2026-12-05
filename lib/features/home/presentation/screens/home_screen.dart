@@ -206,17 +206,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     ),
-
-                    IconButton(
-                      onPressed: () {
-                        showComingSoon('Notifications');
-                      },
-                      icon: const Icon(
-                        Icons.notifications_none_rounded,
-                        color: AppTheme.darkColor,
-                        size: 27,
-                      ),
-                    ),
                   ],
                 ),
 
@@ -507,7 +496,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.04),
+                          color: Colors.black.withValues(alpha: 0.04),
                           blurRadius: 12,
                           offset: const Offset(0, 4),
                         ),
@@ -519,7 +508,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           height: 55,
                           width: 55,
                           decoration: BoxDecoration(
-                            color: AppTheme.orangeAccentColor.withOpacity(0.12),
+                            color: AppTheme.orangeAccentColor.withValues(
+                              alpha: 0.12,
+                            ),
                             borderRadius: BorderRadius.circular(16),
                           ),
                           child: const Icon(

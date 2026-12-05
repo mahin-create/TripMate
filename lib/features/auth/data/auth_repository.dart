@@ -7,8 +7,6 @@ class AuthRepository {
 
   User? get currentUser => _client.auth.currentUser;
 
-  Stream<AuthState> get authChanges => _client.auth.onAuthStateChange;
-
   Future<AuthResponse> signUp({
     required String name,
     required String email,

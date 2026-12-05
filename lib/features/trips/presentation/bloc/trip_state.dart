@@ -17,28 +17,6 @@ class TripLoading extends TripState {
   const TripLoading();
 }
 
-class TripUpdating extends TripState {
-  const TripUpdating();
-}
-
-class TripUpdateSuccess extends TripState {
-  final String message;
-
-  const TripUpdateSuccess(this.message);
-
-  @override
-  List<Object?> get props => [message];
-}
-
-class TripUpdateError extends TripState {
-  final String message;
-
-  const TripUpdateError(this.message);
-
-  @override
-  List<Object?> get props => [message];
-}
-
 class TripsLoaded extends TripState {
   final List<TripModel> trips;
 
@@ -46,15 +24,6 @@ class TripsLoaded extends TripState {
 
   @override
   List<Object?> get props => [trips];
-}
-
-class SingleTripLoaded extends TripState {
-  final TripModel trip;
-
-  const SingleTripLoaded(this.trip);
-
-  @override
-  List<Object?> get props => [trip];
 }
 
 class TripOperationSuccess extends TripState {

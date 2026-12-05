@@ -299,12 +299,6 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
       ),
       body: BlocConsumer<TripBloc, TripState>(
         buildWhen: (previous, current) {
-          if (current is TripUpdating ||
-              current is TripUpdateSuccess ||
-              current is TripUpdateError) {
-            return false;
-          }
-
           return current is! TripLoading || !_hasLoadedTrips;
         },
         listener: (context, state) {

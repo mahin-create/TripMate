@@ -87,7 +87,7 @@ class DestinationDetailsScreen extends StatelessWidget {
                     },
 
                     // Image loading error fallback
-                    errorBuilder: (_, __, ___) {
+                    errorBuilder: (_, _, _) {
                       return Container(
                         color: Colors.white,
                         alignment: Alignment.center,

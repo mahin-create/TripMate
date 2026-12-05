@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tripmate/core/theme/app_theme.dart';
 
 import '../../data/models/trip_model.dart';
-import '../bloc/trip_bloc.dart';
-import '../bloc/trip_state.dart';
 
 class EditTripScreen extends StatefulWidget {
   final TripModel trip;
@@ -187,215 +184,184 @@ class _EditTripScreenState extends State<EditTripScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<TripBloc, TripState>(
-      listener: (context, state) {
-        if (state is TripUpdateSuccess) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(state.message)));
-          Navigator.pop(context, true);
-        } else if (state is TripUpdateError) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(state.message)));
-        }
-      },
-      builder: (context, state) {
-        if (state is TripUpdating) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
-        }
-
-        return Scaffold(
-          appBar: AppBar(title: const Text('Edit Trip')),
-          body: Form(
-            key: _formKey,
-            child: ListView(
+    return Scaffold(
+      appBar: AppBar(title: const Text('Edit Trip')),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Container(
+              width: double.infinity,
               padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    AppTheme.blueAccentColor,
+                    AppTheme.purpleAccentColor,
+                    AppTheme.orangeAccentColor,
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.edit_calendar_rounded,
+                    color: Colors.white,
+                    size: 30,
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Refine your journey',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 21,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Update the details for ${widget.trip.destination}.',
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+            _buildTextField(
+              label: 'Starting Location',
+              controller: _startingLocationController,
+            ),
+            _buildTextField(
+              label: 'Destination',
+              controller: _destinationController,
+            ),
+            const SizedBox(height: 4),
+
+            const Row(
               children: [
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [
-                        AppTheme.blueAccentColor,
-                        AppTheme.purpleAccentColor,
-                        AppTheme.orangeAccentColor,
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(
-                        Icons.edit_calendar_rounded,
-                        color: Colors.white,
-                        size: 30,
-                      ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        'Refine your journey',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 21,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Update the details for ${widget.trip.destination}.',
-                        style: const TextStyle(color: Colors.white70),
-                      ),
-                    ],
+                Icon(
+                  Icons.calendar_month_rounded,
+                  color: AppTheme.blueAccentColor,
+                ),
+                SizedBox(width: 8),
+                Text(
+                  'Travel Dates',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => _selectDate(true),
+                    child: Text('Start: ${_formatDate(_startDate)}'),
                   ),
                 ),
-                const SizedBox(height: 22),
-                _buildTextField(
-                  label: 'Starting Location',
-                  controller: _startingLocationController,
-                ),
-                _buildTextField(
-                  label: 'Destination',
-                  controller: _destinationController,
-                ),
-                const SizedBox(height: 4),
-
-                const Row(
-                  children: [
-                    Icon(
-                      Icons.calendar_month_rounded,
-                      color: AppTheme.blueAccentColor,
-                    ),
-                    SizedBox(width: 8),
-                    Text(
-                      'Travel Dates',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => _selectDate(true),
-                        child: Text('Start: ${_formatDate(_startDate)}'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => _selectDate(false),
-                        child: Text('End: ${_formatDate(_endDate)}'),
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 20),
-                const Row(
-                  children: [
-                    Icon(
-                      Icons.people_alt_rounded,
-                      color: AppTheme.orangeAccentColor,
-                    ),
-                    SizedBox(width: 8),
-                    Text(
-                      'Travellers',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    IconButton(
-                      onPressed: _travellers > 1
-                          ? () => setState(() => _travellers--)
-                          : null,
-                      icon: const Icon(Icons.remove_circle_outline),
-                    ),
-                    Text('$_travellers', style: const TextStyle(fontSize: 18)),
-                    IconButton(
-                      onPressed: _travellers < 20
-                          ? () => setState(() => _travellers++)
-                          : null,
-                      icon: const Icon(Icons.add_circle_outline),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 12),
-                _buildTextField(
-                  label: 'Budget (INR)',
-                  controller: _budgetController,
-                  keyboardType: TextInputType.number,
-                ),
-                _buildDropdown(
-                  label: 'Transport',
-                  value: _transport,
-                  items: ['Flight', 'Train', 'Bus', 'Car', 'Bike'],
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() => _transport = value);
-                    }
-                  },
-                ),
-                _buildDropdown(
-                  label: 'Accommodation',
-                  value: _accommodation,
-                  items: [
-                    'Hotel',
-                    'Resort',
-                    'Hostel',
-                    'Homestay',
-                    'No Preference',
-                  ],
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() => _accommodation = value);
-                    }
-                  },
-                ),
-                _buildDropdown(
-                  label: 'Travel Type',
-                  value: _travelType,
-                  items: ['Solo', 'Family', 'Friends', 'Couple', 'Business'],
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() => _travelType = value);
-                    }
-                  },
-                ),
-                _buildTextField(
-                  label: 'Interests',
-                  controller: _interestsController,
-                  hint: 'Adventure, Nature, Food',
-                ),
-
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: 52,
-                  child: ElevatedButton(
-                    onPressed: _updateTrip,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.purpleAccentColor,
-                      foregroundColor: Colors.white,
-                    ),
-                    child: const Text('Update Trip'),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => _selectDate(false),
+                    child: Text('End: ${_formatDate(_endDate)}'),
                   ),
                 ),
               ],
             ),
-          ),
-        );
-      },
+
+            const SizedBox(height: 20),
+            const Row(
+              children: [
+                Icon(
+                  Icons.people_alt_rounded,
+                  color: AppTheme.orangeAccentColor,
+                ),
+                SizedBox(width: 8),
+                Text(
+                  'Travellers',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                IconButton(
+                  onPressed: _travellers > 1
+                      ? () => setState(() => _travellers--)
+                      : null,
+                  icon: const Icon(Icons.remove_circle_outline),
+                ),
+                Text('$_travellers', style: const TextStyle(fontSize: 18)),
+                IconButton(
+                  onPressed: _travellers < 20
+                      ? () => setState(() => _travellers++)
+                      : null,
+                  icon: const Icon(Icons.add_circle_outline),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 12),
+            _buildTextField(
+              label: 'Budget (INR)',
+              controller: _budgetController,
+              keyboardType: TextInputType.number,
+            ),
+            _buildDropdown(
+              label: 'Transport',
+              value: _transport,
+              items: ['Flight', 'Train', 'Bus', 'Car', 'Bike'],
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() => _transport = value);
+                }
+              },
+            ),
+            _buildDropdown(
+              label: 'Accommodation',
+              value: _accommodation,
+              items: ['Hotel', 'Resort', 'Hostel', 'Homestay', 'No Preference'],
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() => _accommodation = value);
+                }
+              },
+            ),
+            _buildDropdown(
+              label: 'Travel Type',
+              value: _travelType,
+              items: ['Solo', 'Family', 'Friends', 'Couple', 'Business'],
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() => _travelType = value);
+                }
+              },
+            ),
+            _buildTextField(
+              label: 'Interests',
+              controller: _interestsController,
+              hint: 'Adventure, Nature, Food',
+            ),
+
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 52,
+              child: ElevatedButton(
+                onPressed: _updateTrip,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.purpleAccentColor,
+                  foregroundColor: Colors.white,
+                ),
+                child: const Text('Update Trip'),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

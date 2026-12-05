@@ -7,7 +7,7 @@ import 'package:tripmate/features/trips/presentation/screens/create_trip_screen.
 import 'package:tripmate/features/trips/presentation/screens/edit_trip_screen.dart';
 import 'package:tripmate/features/trips/presentation/screens/itinerary_screen.dart';
 import 'package:tripmate/features/trips/presentation/screens/my_trips_screen.dart';
-import 'package:tripmate/features/trips/presentation/screens/saved_itinerary_screen.dart.dart';
+import 'package:tripmate/features/trips/presentation/screens/saved_itinerary_screen.dart';
 import 'package:tripmate/features/trips/presentation/screens/update_itinerary_preview_screen.dart';
 
 import '../../features/splash/presentation/screens/splash_screen.dart';

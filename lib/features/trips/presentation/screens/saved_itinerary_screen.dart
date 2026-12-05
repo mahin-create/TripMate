@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tripmate/core/theme/app_theme.dart';
 import 'package:tripmate/features/trips/presentation/screens/regenerate_activity_preview_screen.dart';
 import 'package:tripmate/features/trips/presentation/screens/regenerate_day_preview_screen.dart';
@@ -7,7 +7,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/models/trip_model.dart';
 import '../../data/models/itinerary_model.dart';
-import '../../data/repositories/trip_repository.dart';
+import '../bloc/itinerary_bloc.dart';
+import '../bloc/itinerary_event.dart';
+import '../bloc/itinerary_state.dart';
 import '../widgets/itinerary_booking_notice.dart';
 
 class SavedItineraryScreen extends StatefulWidget {
@@ -20,23 +22,17 @@ class SavedItineraryScreen extends StatefulWidget {
 }
 
 class _SavedItineraryScreenState extends State<SavedItineraryScreen> {
-  late Future<ItineraryModel> _itineraryFuture;
-
   static const Color primary = AppTheme.primaryColor;
   static const Color background = AppTheme.backgroundColor;
 
   @override
   void initState() {
     super.initState();
-    _itineraryFuture = _loadItinerary();
+    _loadItinerary();
   }
 
-  Future<ItineraryModel> _loadItinerary() async {
-    final repository = TripRepository(Supabase.instance.client);
-
-    final json = await repository.getSavedItinerary(widget.trip.id);
-
-    return ItineraryModel.fromJson(json);
+  void _loadItinerary() {
+    context.read<ItineraryBloc>().add(LoadSavedItineraryEvent(widget.trip.id));
   }
 
   Future<void> _openRegeneratePreview(
@@ -55,9 +51,7 @@ class _SavedItineraryScreenState extends State<SavedItineraryScreen> {
     );
 
     if (updated == true && mounted) {
-      setState(() {
-        _itineraryFuture = _loadItinerary();
-      });
+      _loadItinerary();
     }
   }
 
@@ -81,16 +75,17 @@ class _SavedItineraryScreenState extends State<SavedItineraryScreen> {
         backgroundColor: background,
         elevation: 0,
       ),
-      body: FutureBuilder<ItineraryModel>(
-        future: _itineraryFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+      body: Builder(
+        builder: (context) {
+          final state = context.watch<ItineraryBloc>().state;
+
+          if (state.status == ItineraryStatus.loading) {
             return const Center(
               child: CircularProgressIndicator(color: primary),
             );
           }
 
-          if (snapshot.hasError) {
+          if (state.status == ItineraryStatus.failure) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -105,14 +100,13 @@ class _SavedItineraryScreenState extends State<SavedItineraryScreen> {
                     const SizedBox(height: 12),
                     const Text('Unable to load saved itinerary'),
                     const SizedBox(height: 8),
-                    Text('${snapshot.error}', textAlign: TextAlign.center),
+                    Text(
+                      state.errorMessage ?? 'Unable to load saved itinerary',
+                      textAlign: TextAlign.center,
+                    ),
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
-                      onPressed: () {
-                        setState(() {
-                          _itineraryFuture = _loadItinerary();
-                        });
-                      },
+                      onPressed: _loadItinerary,
                       icon: const Icon(Icons.refresh),
                       label: const Text('Try Again'),
                     ),
@@ -122,7 +116,10 @@ class _SavedItineraryScreenState extends State<SavedItineraryScreen> {
             );
           }
 
-          final data = snapshot.data!;
+          final data = state.itinerary;
+          if (data == null) {
+            return const Center(child: Text('No itinerary available'));
+          }
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -529,9 +526,7 @@ class _SavedItineraryScreenState extends State<SavedItineraryScreen> {
                           );
 
                           if (updated == true && mounted) {
-                            setState(() {
-                              _itineraryFuture = _loadItinerary();
-                            });
+                            _loadItinerary();
                           }
                         },
                       ),

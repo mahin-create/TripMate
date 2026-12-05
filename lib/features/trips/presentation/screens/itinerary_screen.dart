@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:tripmate/core/theme/app_theme.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/models/itinerary_model.dart';
-import '../../data/services/itinerary_api_service.dart';
 import '../../domain/entities/trip_draft.dart';
+import '../bloc/itinerary_bloc.dart';
+import '../bloc/itinerary_event.dart';
+import '../bloc/itinerary_state.dart';
 import '../bloc/trip_bloc.dart';
+import '../bloc/trip_event.dart';
 import '../bloc/trip_state.dart';
 import '../widgets/itinerary_booking_notice.dart';
 
@@ -22,13 +24,6 @@ class ItineraryScreen extends StatefulWidget {
 }
 
 class _ItineraryScreenState extends State<ItineraryScreen> {
-  final ItineraryApiService _service = ItineraryApiService();
-
-  ItineraryModel? itinerary;
-  bool loading = true;
-  bool _savingTrip = false;
-  String? error;
-
   static const Color primary = AppTheme.primaryColor;
   static const Color background = AppTheme.backgroundColor;
 
@@ -38,66 +33,24 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
     generate();
   }
 
-  Future<void> generate() async {
-    setState(() {
-      loading = true;
-      error = null;
-    });
-
-    try {
-      final draft = widget.tripDraft;
-
-      final result = await _service.generateItinerary({
-        'starting_location': draft.startingLocation,
-        'destination': draft.destination,
-        'start_date': DateFormat('yyyy-MM-dd').format(draft.startDate),
-        'end_date': DateFormat('yyyy-MM-dd').format(draft.endDate),
-        'travellers': draft.travellers,
-        'budget': draft.budget,
-        'transport': draft.transport,
-        'accommodation': draft.accommodation,
-        'travel_type': draft.travelType,
-        'interests': draft.interests,
-      });
-
-      if (!mounted) return;
-
-      setState(() {
-        itinerary = result;
-        loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        error = e.toString();
-        loading = false;
-      });
-    }
+  void generate() {
+    context.read<ItineraryBloc>().add(
+      GenerateDraftItineraryEvent(widget.tripDraft),
+    );
   }
 
-  Future<void> _saveTrip() async {
-    if (itinerary == null || _savingTrip) return;
-
-    setState(() => _savingTrip = true);
-
-    try {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Trip saved successfully!')));
-
-      context.go('/my-trips');
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() => _savingTrip = false);
-
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to save trip: $e')));
+  void _saveTrip() {
+    final itinerary = context.read<ItineraryBloc>().state.itinerary;
+    if (itinerary == null || context.read<TripBloc>().state is TripLoading) {
+      return;
     }
+
+    context.read<TripBloc>().add(
+      SaveTripWithItineraryEvent(
+        trip: widget.tripDraft,
+        itinerary: itinerary.toJson(),
+      ),
+    );
   }
 
   Future<void> _openGoogleMaps(String placeName) async {
@@ -110,19 +63,21 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final data = itinerary;
+    final itineraryState = context.watch<ItineraryBloc>().state;
+    final tripState = context.watch<TripBloc>().state;
+    final data = itineraryState.itinerary;
+    final loading = itineraryState.status == ItineraryStatus.loading;
+    final savingTrip = tripState is TripLoading;
+    final error = itineraryState.errorMessage;
 
     return BlocListener<TripBloc, TripState>(
       listener: (context, state) {
-        if (!_savingTrip) return;
-
         if (state is TripOperationSuccess) {
           ScaffoldMessenger.of(
             context,
           ).showSnackBar(SnackBar(content: Text(state.message)));
           context.go('/my-trips');
         } else if (state is TripError) {
-          setState(() => _savingTrip = false);
           ScaffoldMessenger.of(
             context,
           ).showSnackBar(SnackBar(content: Text(state.message)));
@@ -160,7 +115,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                 ),
               )
             else if (error != null)
-              _buildError()
+              _buildError(error)
             else if (data == null)
               const Center(child: Text('No itinerary available'))
             else
@@ -193,7 +148,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                   _buildTips(data.travelTips),
                 ],
               ),
-            if (_savingTrip)
+            if (savingTrip)
               const Positioned.fill(
                 child: ColoredBox(
                   color: Colors.black26,
@@ -211,10 +166,10 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                   child: SizedBox(
                     height: 54,
                     child: ElevatedButton.icon(
-                      onPressed: _savingTrip ? null : _saveTrip,
+                      onPressed: savingTrip ? null : _saveTrip,
                       icon: const Icon(Icons.bookmark_added_rounded),
                       label: Text(
-                        _savingTrip ? 'Saving Trip...' : 'Save My Trip',
+                        savingTrip ? 'Saving Trip...' : 'Save My Trip',
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.blueAccentColor,
@@ -231,7 +186,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
     );
   }
 
-  Widget _buildError() {
+  Widget _buildError(String error) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -242,7 +197,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
             const SizedBox(height: 12),
             const Text('Could not create your itinerary'),
             const SizedBox(height: 8),
-            Text(error!, textAlign: TextAlign.center),
+            Text(error, textAlign: TextAlign.center),
             const SizedBox(height: 16),
             ElevatedButton.icon(
               onPressed: generate,

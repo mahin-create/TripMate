@@ -74,7 +74,7 @@ class InspirationDestinationDetailsPage extends StatelessWidget {
               background: Image.network(
                 destination.image,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
+                errorBuilder: (_, _, _) => Container(
                   color: _categoryColor.withValues(alpha: 0.14),
                   child: Icon(
                     Icons.image_not_supported,

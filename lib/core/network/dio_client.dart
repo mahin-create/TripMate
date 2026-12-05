@@ -10,8 +10,15 @@ class DioClient {
       Dio(
           BaseOptions(
             baseUrl: ApiConfig.baseUrl,
-            connectTimeout: const Duration(seconds: 15),
-            receiveTimeout: const Duration(seconds: 30),
+
+            // Allow Render time to wake up
+            connectTimeout: const Duration(seconds: 90),
+
+            // Allow Gemini to generate the itinerary
+            receiveTimeout: const Duration(seconds: 180),
+
+            sendTimeout: const Duration(seconds: 60),
+
             headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json',

@@ -119,20 +119,4 @@ class TripModel {
       'interests': interests,
     };
   }
-
-  Map<String, dynamic> toUpdateMap() {
-    return {
-      'starting_location': startingLocation,
-      'destination': destination,
-      'start_date': startDate.toIso8601String().split('T').first,
-      'end_date': endDate.toIso8601String().split('T').first,
-      'travellers': travellers,
-      'budget': budget,
-      'transport': transport,
-      'accommodation': accommodation,
-      'travel_type': travelType,
-      'interests': interests,
-      'updated_at': DateTime.now().toUtc().toIso8601String(),
-    };
-  }
 }

@@ -15,10 +15,6 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.read<AuthBloc>().repository.currentUser;
-    final name = user?.userMetadata?['full_name']?.toString() ?? 'Traveller';
-    final email = user?.email ?? 'No email available';
-
     return BlocConsumer<AuthBloc, AuthState>(
       listener: (context, state) {
         if (state is UnauthenticatedState) {
@@ -31,6 +27,9 @@ class ProfileScreen extends StatelessWidget {
       },
       builder: (context, state) {
         final isLoading = state is AuthLoadingState;
+        final user = state is AuthenticatedState ? state.user : null;
+        final name = user?.userMetadata?['full_name']?.toString() ?? 'Traveller';
+        final email = user?.email ?? 'No email available';
 
         return Scaffold(
           appBar: AppBar(

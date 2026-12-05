@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tripmate/core/theme/app_theme.dart';
 
 import '../../data/models/trip_model.dart';
 import '../../data/models/itinerary_model.dart';
-import '../../data/repositories/trip_repository.dart';
-import '../../data/services/itinerary_api_service.dart';
+import '../bloc/itinerary_bloc.dart';
+import '../bloc/itinerary_event.dart';
+import '../bloc/itinerary_state.dart';
 
 class RegenerateDayPreviewScreen extends StatefulWidget {
   final TripModel trip;
@@ -26,140 +27,103 @@ class RegenerateDayPreviewScreen extends StatefulWidget {
 
 class _RegenerateDayPreviewScreenState
     extends State<RegenerateDayPreviewScreen> {
-  ItineraryDay? regeneratedDay;
-
-  bool loading = false;
-  bool saving = false;
-
-  String? error;
-
   final TextEditingController _feedbackController = TextEditingController();
 
-  @override
-  void initState() {
-    super.initState();
-  }
-
-  Future<void> _regenerate({String feedback = ''}) async {
-    setState(() {
-      loading = true;
-      error = null;
-      regeneratedDay = null;
-    });
-
-    try {
-      final day = await ItineraryApiService().regenerateDay({
-        'starting_location': widget.trip.startingLocation,
-        'destination': widget.trip.destination,
-        'date': widget.selectedDay.date,
-        'day': widget.selectedDay.day,
-        'travellers': widget.trip.travellers,
-        'budget': widget.trip.budget,
-        'transport': widget.trip.transport,
-        'accommodation': widget.trip.accommodation,
-        'travel_type': widget.trip.travelType,
-        'interests': widget.trip.interests,
-        'feedback': feedback,
-      });
-
-      if (!mounted) return;
-
-      setState(() {
-        regeneratedDay = day;
-        loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        error = e.toString();
-        loading = false;
-      });
-    }
-  }
-
-  Future<void> _acceptAndSave() async {
-    if (regeneratedDay == null) return;
-
-    setState(() => saving = true);
-
-    try {
-      final original = widget.originalItinerary;
-
-      final updatedDays = original.days.map((day) {
-        return day.day == widget.selectedDay.day ? regeneratedDay! : day;
-      }).toList();
-
-      final updatedTotal = updatedDays.fold<double>(
-        0,
-        (total, day) => total + day.estimatedDailyCost,
-      );
-
-      final updatedItinerary = ItineraryModel(
-        destination: original.destination,
-        tripSummary: original.tripSummary,
-        totalEstimatedCost: updatedTotal,
-        budgetNote: original.budgetNote,
-        travelTips: original.travelTips,
-        days: updatedDays,
-      );
-
-      final repository = TripRepository(Supabase.instance.client);
-
-      await repository.updateTripWithItinerary(
+  void _regenerate({String feedback = ''}) {
+    context.read<ItineraryBloc>().add(
+      RegenerateItineraryDayEvent(
         trip: widget.trip,
-        itinerary: updatedItinerary.toJson(),
-      );
-
-      if (!mounted) return;
-
-      Navigator.pop(context, true);
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Unable to save regenerated day: $e')),
-      );
-
-      setState(() => saving = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text('Regenerate Day ${widget.selectedDay.day}')),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (loading)
-            const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Generating a fresh day itinerary...'),
-                ],
-              ),
-            )
-          else if (error != null)
-            _buildError()
-          else
-            _buildPreview(),
-          if (saving)
-            const Positioned.fill(
-              child: ColoredBox(
-                color: Colors.black26,
-                child: Center(child: CircularProgressIndicator()),
-              ),
-            ),
-        ],
+        day: widget.selectedDay,
+        feedback: feedback,
       ),
     );
   }
 
-  Widget _buildError() {
+  void _acceptAndSave() {
+    final regeneratedDay = context.read<ItineraryBloc>().state.regeneratedDay;
+    if (regeneratedDay == null) return;
+
+    final original = widget.originalItinerary;
+    final updatedDays = original.days.map((day) {
+      return day.day == widget.selectedDay.day ? regeneratedDay : day;
+    }).toList();
+
+    final updatedTotal = updatedDays.fold<double>(
+      0,
+      (total, day) => total + day.estimatedDailyCost,
+    );
+
+    final updatedItinerary = ItineraryModel(
+      destination: original.destination,
+      tripSummary: original.tripSummary,
+      totalEstimatedCost: updatedTotal,
+      budgetNote: original.budgetNote,
+      travelTips: original.travelTips,
+      days: updatedDays,
+    );
+
+    context.read<ItineraryBloc>().add(
+      SaveUpdatedItineraryEvent(trip: widget.trip, itinerary: updatedItinerary),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<ItineraryBloc>().state;
+    final loading = state.status == ItineraryStatus.regeneratingDay;
+    final saving = state.status == ItineraryStatus.saving;
+    final error = state.status == ItineraryStatus.failure
+        ? state.errorMessage
+        : null;
+
+    return BlocListener<ItineraryBloc, ItineraryState>(
+      listener: (context, state) {
+        if (state.status == ItineraryStatus.saved) {
+          Navigator.pop(context, true);
+        } else if (state.status == ItineraryStatus.saveFailure) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Unable to save regenerated day: ${state.errorMessage}',
+              ),
+            ),
+          );
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text('Regenerate Day ${widget.selectedDay.day}')),
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (loading)
+              const Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircularProgressIndicator(),
+                    SizedBox(height: 16),
+                    Text('Generating a fresh day itinerary...'),
+                  ],
+                ),
+              )
+            else if (error != null)
+              _buildError(error)
+            else
+              _buildPreview(state.regeneratedDay, saving),
+            if (saving)
+              const Positioned.fill(
+                child: ColoredBox(
+                  color: Colors.black26,
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildError(String error) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -173,7 +137,7 @@ class _RegenerateDayPreviewScreenState
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            Text(error!, textAlign: TextAlign.center),
+            Text(error, textAlign: TextAlign.center),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () =>
@@ -190,9 +154,7 @@ class _RegenerateDayPreviewScreenState
     );
   }
 
-  Widget _buildPreview() {
-    final day = regeneratedDay;
-
+  Widget _buildPreview(ItineraryDay? day, bool saving) {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -255,11 +217,11 @@ class _RegenerateDayPreviewScreenState
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _suggestionChip('More nature'),
-                    _suggestionChip('Less travel'),
-                    _suggestionChip('Budget-friendly'),
-                    _suggestionChip('Adventure activities'),
-                    _suggestionChip('Avoid crowds'),
+                    _suggestionChip('More nature', saving),
+                    _suggestionChip('Less travel', saving),
+                    _suggestionChip('Budget-friendly', saving),
+                    _suggestionChip('Adventure activities', saving),
+                    _suggestionChip('Avoid crowds', saving),
                   ],
                 ),
               ],
@@ -337,7 +299,7 @@ class _RegenerateDayPreviewScreenState
     );
   }
 
-  Widget _suggestionChip(String suggestion) {
+  Widget _suggestionChip(String suggestion, bool saving) {
     return ActionChip(
       label: Text(suggestion),
       onPressed: saving

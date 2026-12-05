@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tripmate/features/explore/presentation/screens/destination_details_screen.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../data/constants/destination_image_data.dart';
 import '../../data/models/explore_destination.dart';
-import '../../data/services/explore_service.dart';
+import '../bloc/explore_bloc.dart';
+import '../bloc/explore_event.dart';
+import '../bloc/explore_state.dart';
 
 class ExploreScreen extends StatefulWidget {
   final bool showBottomNavigationBar;
@@ -17,16 +20,10 @@ class ExploreScreen extends StatefulWidget {
 
 class _ExploreScreenState extends State<ExploreScreen> {
   final TextEditingController _searchController = TextEditingController();
-  final ExploreService _exploreService = ExploreService();
-
-  List<ExploreDestination> _destinations = [];
-
-  bool _isLoading = false;
-  String? _errorMessage;
 
   Color get _activeAccent => AppTheme.travelAccentFor(_searchController.text);
 
-  Future<void> _searchDestinations() async {
+  void _searchDestinations() {
     final prompt = _searchController.text.trim();
 
     if (prompt.isEmpty) {
@@ -36,33 +33,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       return;
     }
 
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-      _destinations = [];
-    });
-
-    try {
-      final results = await _exploreService.searchDestinations(prompt);
-
-      if (!mounted) return;
-
-      setState(() {
-        _destinations = results;
-      });
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _errorMessage = e.toString().replaceFirst('Exception: ', '');
-      });
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
-    }
+    context.read<ExploreBloc>().add(SearchDestinationsEvent(prompt));
   }
 
   @override
@@ -73,6 +44,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final exploreState = context.watch<ExploreBloc>().state;
+    final isLoading = exploreState.status == ExploreStatus.loading;
+
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
@@ -111,7 +85,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: _isLoading ? null : _searchDestinations,
+                onPressed: isLoading ? null : _searchDestinations,
                 icon: const Icon(Icons.explore),
                 label: const Text('Explore Destinations'),
                 style: ElevatedButton.styleFrom(
@@ -123,7 +97,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
             const SizedBox(height: 20),
 
-            if (_isLoading)
+            if (isLoading)
               Expanded(
                 child: Center(
                   child: Column(
@@ -136,17 +110,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   ),
                 ),
               )
-            else if (_errorMessage != null)
+            else if (exploreState.status == ExploreStatus.failure)
               Expanded(
                 child: Center(
                   child: Text(
-                    _errorMessage!,
+                    exploreState.errorMessage ??
+                        'Unable to explore destinations',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: _activeAccent),
                   ),
                 ),
               )
-            else if (_destinations.isEmpty)
+            else if (exploreState.destinations.isEmpty)
               const Expanded(
                 child: Center(
                   child: Text(
@@ -159,9 +134,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
             else
               Expanded(
                 child: ListView.builder(
-                  itemCount: _destinations.length,
+                  itemCount: exploreState.destinations.length,
                   itemBuilder: (context, index) {
-                    final destination = _destinations[index];
+                    final destination = exploreState.destinations[index];
 
                     return _destinationCard(destination);
                   },
@@ -218,7 +193,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     ),
                   );
                 },
-                errorBuilder: (_, __, ___) {
+                errorBuilder: (_, _, _) {
                   return Container(
                     color: categoryColor.withValues(alpha: 0.18),
                     child: Icon(

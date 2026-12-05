@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../data/models/inspiration_destination.dart';
+import '../../data/static_data/inspiration_data.dart';
 import 'inspiration_destination_details_page.dart';
 
 class TravelInspirationPage extends StatefulWidget {
@@ -18,71 +19,15 @@ class _TravelInspirationPageState extends State<TravelInspirationPage> {
 
   static const Color backgroundColor = AppTheme.backgroundColor;
 
-  final List<String> categories = [
+  late final List<String> categories = [
     'All',
-    'Nature',
-    'Mountains',
-    'Beach',
-    'Adventure',
-    'Culture',
+    ...InspirationData.destinations
+        .map((destination) => destination.category)
+        .toSet(),
   ];
 
-  final List<InspirationDestination> destinations = const [
-    InspirationDestination(
-      name: 'Munnar',
-      location: 'Kerala, India',
-      description: 'Explore beautiful tea gardens and misty hills.',
-      image:
-          'https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=900',
-      category: 'Nature',
-      tag: 'PEACEFUL ESCAPE',
-    ),
-    InspirationDestination(
-      name: 'Goa',
-      location: 'Goa, India',
-      description: 'Relax beside golden beaches and enjoy sunsets.',
-      image:
-          'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=900',
-      category: 'Beach',
-      tag: 'BEACH GETAWAY',
-    ),
-    InspirationDestination(
-      name: 'Manali',
-      location: 'Himachal Pradesh, India',
-      description: 'Discover mountain adventures and scenic valleys.',
-      image:
-          'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=900',
-      category: 'Mountains',
-      tag: 'MOUNTAIN ESCAPE',
-    ),
-    InspirationDestination(
-      name: 'Jaipur',
-      location: 'Rajasthan, India',
-      description: 'Experience royal architecture and vibrant culture.',
-      image:
-          'https://images.unsplash.com/photo-1477587458883-47145ed94245?w=900',
-      category: 'Culture',
-      tag: 'CULTURAL JOURNEY',
-    ),
-    InspirationDestination(
-      name: 'Ooty',
-      location: 'Tamil Nadu, India',
-      description: 'Enjoy cool weather, gardens and beautiful landscapes.',
-      image:
-          'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=900',
-      category: 'Nature',
-      tag: 'NATURE RETREAT',
-    ),
-    InspirationDestination(
-      name: 'Ladakh',
-      location: 'Ladakh, India',
-      description: 'Explore dramatic landscapes and thrilling journeys.',
-      image:
-          'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=900',
-      category: 'Adventure',
-      tag: 'ADVENTURE AWAITS',
-    ),
-  ];
+  final List<InspirationDestination> destinations =
+      InspirationData.destinations;
 
   List<InspirationDestination> get filteredDestinations {
     final query = searchController.text.trim().toLowerCase();
@@ -190,7 +135,7 @@ class _TravelInspirationPageState extends State<TravelInspirationPage> {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: categories.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           final category = categories[index];
           final selected = selectedCategory == category;
@@ -216,6 +161,8 @@ class _TravelInspirationPageState extends State<TravelInspirationPage> {
   }
 
   Widget buildFeaturedDestination() {
+    final featured = InspirationData.featured;
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: SizedBox(
@@ -224,9 +171,7 @@ class _TravelInspirationPageState extends State<TravelInspirationPage> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            networkImage(
-              'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=1200',
-            ),
+            networkImage(featured.image),
             Container(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
@@ -249,7 +194,7 @@ class _TravelInspirationPageState extends State<TravelInspirationPage> {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  "EDITOR'S PICK",
+                  featured.tag,
                   style: TextStyle(
                     color: _activeAccent,
                     fontSize: 10,
@@ -259,7 +204,7 @@ class _TravelInspirationPageState extends State<TravelInspirationPage> {
                 ),
               ),
             ),
-            const Positioned(
+            Positioned(
               left: 20,
               right: 20,
               bottom: 20,
@@ -268,28 +213,35 @@ class _TravelInspirationPageState extends State<TravelInspirationPage> {
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.location_on, color: Colors.white, size: 16),
-                      SizedBox(width: 5),
+                      const Icon(
+                        Icons.location_on,
+                        color: Colors.white,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 5),
                       Text(
-                        'Tamil Nadu, India',
-                        style: TextStyle(color: Colors.white, fontSize: 12),
+                        featured.location,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
                   ),
-                  SizedBox(height: 8),
+                  const SizedBox(height: 8),
                   Text(
-                    'Find your next\nbeautiful escape.',
-                    style: TextStyle(
+                    featured.name,
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 27,
                       height: 1.2,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  SizedBox(height: 8),
+                  const SizedBox(height: 8),
                   Text(
-                    'Discover places that make every journey unforgettable.',
-                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                    featured.description,
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
                   ),
                 ],
               ),

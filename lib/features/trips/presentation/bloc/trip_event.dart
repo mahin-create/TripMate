@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-import '../../data/models/trip_model.dart';
 import '../../domain/entities/trip_draft.dart';
 
 abstract class TripEvent extends Equatable {
@@ -10,35 +9,21 @@ abstract class TripEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-class CreateTripEvent extends TripEvent {
+class SaveTripWithItineraryEvent extends TripEvent {
   final TripDraft trip;
+  final Map<String, dynamic> itinerary;
 
-  const CreateTripEvent(this.trip);
+  const SaveTripWithItineraryEvent({
+    required this.trip,
+    required this.itinerary,
+  });
 
   @override
-  List<Object?> get props => [trip];
+  List<Object?> get props => [trip, itinerary];
 }
 
 class FetchTripsEvent extends TripEvent {
   const FetchTripsEvent();
-}
-
-class FetchSingleTripEvent extends TripEvent {
-  final String tripId;
-
-  const FetchSingleTripEvent(this.tripId);
-
-  @override
-  List<Object?> get props => [tripId];
-}
-
-class UpdateTripEvent extends TripEvent {
-  final TripModel trip;
-
-  const UpdateTripEvent(this.trip);
-
-  @override
-  List<Object?> get props => [trip];
 }
 
 class DeleteTripEvent extends TripEvent {

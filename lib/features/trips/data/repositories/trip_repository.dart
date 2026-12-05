@@ -18,17 +18,6 @@ class TripRepository {
     return user.id;
   }
 
-  // CREATE TRIP
-  Future<TripModel> createTrip(TripModel trip) async {
-    final response = await supabase
-        .from('trips')
-        .insert(trip.toInsertMap())
-        .select()
-        .single();
-
-    return TripModel.fromMap(response);
-  }
-
   // GET ALL TRIPS OF LOGGED-IN USER
   Future<List<TripModel>> getMyTrips() async {
     final response = await supabase
@@ -38,31 +27,6 @@ class TripRepository {
         .order('created_at', ascending: false);
 
     return (response as List).map((item) => TripModel.fromMap(item)).toList();
-  }
-
-  // GET SINGLE TRIP
-  Future<TripModel> getTripById(String tripId) async {
-    final response = await supabase
-        .from('trips')
-        .select()
-        .eq('id', tripId)
-        .eq('user_id', _userId)
-        .single();
-
-    return TripModel.fromMap(response);
-  }
-
-  // UPDATE TRIP
-  Future<TripModel> updateTrip(TripModel trip) async {
-    final response = await supabase
-        .from('trips')
-        .update(trip.toUpdateMap())
-        .eq('id', trip.id)
-        .eq('user_id', _userId)
-        .select()
-        .single();
-
-    return TripModel.fromMap(response);
   }
 
   // DELETE TRIP

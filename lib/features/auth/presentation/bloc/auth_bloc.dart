@@ -5,9 +5,9 @@ import 'auth_event.dart';
 import 'auth_state.dart';
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
-  final AuthRepository repository;
+  final AuthRepository _repository;
 
-  AuthBloc(this.repository) : super(const AuthInitialState()) {
+  AuthBloc(this._repository) : super(const AuthInitialState()) {
     on<AuthCheckEvent>(_onAuthCheck);
     on<LogInEvent>(_onLogin);
     on<RegisterEvent>(_onRegister);
@@ -16,7 +16,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   void _onAuthCheck(AuthCheckEvent event, Emitter<AuthState> emit) {
-    final user = repository.currentUser;
+    final user = _repository.currentUser;
 
     if (user != null) {
       emit(AuthenticatedState(user));
@@ -29,7 +29,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(const AuthLoadingState());
 
     try {
-      final response = await repository.signIn(
+      final response = await _repository.signIn(
         email: event.email,
         password: event.password,
       );
@@ -48,7 +48,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(const AuthLoadingState());
 
     try {
-      final response = await repository.signUp(
+      final response = await _repository.signUp(
         name: event.name,
         email: event.email,
         password: event.password,
@@ -68,7 +68,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(const AuthLoadingState());
 
     try {
-      await repository.signOut();
+      await _repository.signOut();
       emit(const UnauthenticatedState());
     } catch (error) {
       emit(AuthErrorState(_friendlyMessage(error)));
@@ -82,7 +82,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(const AuthLoadingState());
 
     try {
-      await repository.forgotPassword(event.email);
+      await _repository.forgotPassword(event.email);
       emit(const AuthPasswordResetSentState());
     } catch (error) {
       emit(AuthErrorState(_friendlyMessage(error)));
